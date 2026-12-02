@@ -9,7 +9,10 @@ import { CheckIcon, ImageIcon, Loader2, XIcon } from "lucide-react";
 import { Button } from "./ui/button";
 import { Link, href, useLocation, useRouteLoaderData } from "react-router";
 import { cn } from "~/lib/utils";
-import { isVehicleFitmentProductType } from "~/lib/constants";
+import {
+  isCarCareProductType,
+  isVehicleFitmentProductType,
+} from "~/lib/constants";
 import type { GetApiHomeExteriorProductsResponse, ProductItem, UserCarsResponse, } from "~/lib/client";
 import { useCartManager } from "~/lib/cart-manager";
 import { useFavoritesManager } from "~/lib/favorites-manager";
@@ -228,7 +231,10 @@ function ProductCard({
     carTrim?: string | null;
     carId?: string | null;
   };
-  /** Default card image: secondary-first everywhere except motorcycles (primary-first). */
+  /**
+   * Default card image: secondary-first everywhere except motorcycles
+   * (primary-first). Car care products are always primary-first.
+   */
   imageOrder?: "primary-first" | "secondary-first";
 }) {
   // Global layout loader gives us auth info.
@@ -250,8 +256,14 @@ function ProductCard({
   const hasVariants = productHasVariants(product);
   const primaryImage = product.mainImage ?? product.secondaryImage ?? "";
   const secondaryImage = product.secondaryImage ?? product.mainImage ?? "";
+  // Car care cards lead with the product photo (primary) wherever they appear;
+  // their secondary is a brand card (e.g. 3D Detailing) shown on hover.
+  const effectiveImageOrder =
+    product.productType && isCarCareProductType(product.productType)
+      ? "primary-first"
+      : imageOrder;
   const cardImageSrc =
-    imageOrder === "primary-first"
+    effectiveImageOrder === "primary-first"
       ? isHovered
         ? secondaryImage
         : primaryImage
