@@ -9,7 +9,8 @@ import { Eye, EyeOff } from "lucide-react";
 import { Link, redirect, useSearchParams, useSubmit } from "react-router";
 import type { Route } from "./+types/_auth.login";
 import { postApiAuthLogin, postApiStoresByStoreIdCartInit, postApiUsersMeFavourites, postApiUsersMeGarageCars } from "~/lib/client";
-import { commitAuth } from "~/lib/auth-middleware";
+import { accessTokenCookie, commitAuth } from "~/lib/auth-middleware";
+import { safeReturnPath } from "~/lib/safe-return-path";
 import { getCartManager } from "~/lib/cart-manager";
 import { getFavoritesManager } from "~/lib/favorites-manager";
 import { getGuestGarage, clearGuestGarage } from "~/lib/guest-garage-manager";
@@ -90,7 +91,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
     // Get return URL from query params
     const url = new URL(request.url);
-    const returnTo = url.searchParams.get("returnTo") || "/";
+    const returnTo = safeReturnPath(url.searchParams.get("returnTo"));
 
     // Create redirect response with auth headers
     const response = redirect(returnTo);
@@ -133,10 +134,6 @@ export default function Login({ actionData }: Route.ComponentProps) {
 
     const garage = getGuestGarage();
 
-    // Clear guest localStorage before submitting so it doesn't re-merge on retry
-    clearGuestGarage();
-    try { localStorage.removeItem("favorites"); } catch {}
-
     const formData = new FormData();
     formData.append("email", values.email);
     formData.append("password", values.password);
@@ -146,6 +143,13 @@ export default function Login({ actionData }: Route.ComponentProps) {
     await submit(formData, {
       method: "POST",
     });
+
+    // Only once signed in: a wrong password must not cost the guest their saved
+    // cars and favourites.
+    if (await accessTokenCookie.parse(document.cookie)) {
+      clearGuestGarage();
+      try { localStorage.removeItem("favorites"); } catch {}
+    }
   };
 
   const handleGoogleSignIn = () => {

@@ -488,10 +488,12 @@ export const toggleWishlistMutationOptions = mutationOptions({
     if (product.in_favs) {
       await deleteApiUsersMeFavourites({
         body: { productId: product.id },
+        throwOnError: true,
       });
     } else {
       await postApiUsersMeFavourites({
         body: { productId: product.id },
+        throwOnError: true,
       });
     }
   },
@@ -606,6 +608,7 @@ export const deleteAddressMutationOptions = mutationOptions({
   mutationFn: async (addressId: string) => {
     await deleteApiUsersMeAddressesByAddressId({
       path: { addressId },
+      throwOnError: true,
     });
   },
   onSuccess: (_, __, ___, context) => {
@@ -620,6 +623,7 @@ export const setDefaultAddressMutationOptions = mutationOptions({
   mutationFn: async (addressId: string) => {
     await postApiUsersMeAddressesByAddressIdSetDefault({
       path: { addressId },
+      throwOnError: true,
     });
   },
   onSuccess: (_, __, ___, context) => {
@@ -635,6 +639,7 @@ export const addAddressMutationOptions = mutationOptions({
   mutationFn: async (data: any) => {
     await postApiUsersMeAddresses({
       body: data,
+      throwOnError: true,
     });
   },
   onSuccess: (_, __, ___, context) => {
@@ -651,6 +656,7 @@ export const updateAddressMutationOptions = (addressId: string) => mutationOptio
     await putApiUsersMeAddressesByAddressId({
       path: { addressId },
       body: data,
+      throwOnError: true,
     });
   },
   onSuccess: (_, __, ___, context) => {
@@ -838,6 +844,7 @@ export const updateUserMutationOptions = mutationOptions({
         phone: values.phoneNumber,
         dateOfBirth: values.dateOfBirth,
       },
+      throwOnError: true,
     });
   },
   onSuccess: () => {

@@ -39,8 +39,18 @@ import {
   isPurchasableStock,
 } from "~/lib/product-availability";
 
-const PDP_CACHE_CONTROL =
-  "public, s-maxage=120, stale-while-revalidate=86400";
+// This data includes whether the visitor is signed in, so it must never be shared.
+const PDP_CACHE_CONTROL = "private, no-cache";
+
+/** Only a real "not found" is a 404: during an API outage the product still exists. */
+function productErrorResponse(apiStatus: number | undefined): Response {
+  return apiStatus === 404 || apiStatus === 400
+    ? new Response("Product not found", { status: 404 })
+    : new Response("Product temporarily unavailable", {
+        status: 503,
+        headers: { "Retry-After": "60" },
+      });
+}
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   const auth = context.get(authContext);
@@ -79,7 +89,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
         ]);
 
       if (productResponse.error) {
-        throw new Response("Product not found", { status: 404 });
+        throw productErrorResponse(productResponse.response?.status);
       }
 
       const englishProductName = needEnglishProductCopy
@@ -166,7 +176,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
     ]);
 
     if (productResponse.error) {
-      throw new Response("Product not found", { status: 404 });
+      throw productErrorResponse(productResponse.response?.status);
     }
 
     const canonicalSlugSegment = buildProductSlugSegment(
@@ -235,7 +245,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
     );
   } catch (error) {
     if (error instanceof Response) throw error;
-    throw new Response("Product not found", { status: 404 });
+    throw productErrorResponse(undefined);
   }
 }
 
@@ -340,7 +350,12 @@ export const meta: Route.MetaFunction = (args) => {
   ]);
 };
 
-export default function ProductPage({ loaderData }: Route.ComponentProps) {
+/** Keyed by product, so size, quantity and photo never carry over to the next one. */
+export default function ProductPage(props: Route.ComponentProps) {
+  return <ProductPageContent key={props.loaderData.product.id} {...props} />;
+}
+
+function ProductPageContent({ loaderData }: Route.ComponentProps) {
   const { product, relatedProductsResponse, isAuthenticated, breadcrumb } = loaderData;
   const state = useLocation().state;
   const revalidator = useRevalidator();

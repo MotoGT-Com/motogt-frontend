@@ -535,6 +535,9 @@ export function useCartManager(isAuthenticated?: boolean) {
     mutationFn: async (product: CartItem) => {
       const cartManager = getCartManager(isAuthenticated);
       const result = await cartManager.addToCart(product, product.quantity);
+      if (!result.success) {
+        throw new Error(result.error || "Error adding to cart");
+      }
       return result;
     },
     onSuccess: (_, product) => {
@@ -550,7 +553,7 @@ export function useCartManager(isAuthenticated?: boolean) {
       queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
     onError: (error) => {
-      toast.error("Error adding to cart");
+      toast.error(error instanceof Error ? error.message : "Error adding to cart");
     },
   });
   const removeFromCartMutation = useMutation({
@@ -580,13 +583,16 @@ export function useCartManager(isAuthenticated?: boolean) {
     }) => {
       const cartManager = getCartManager(isAuthenticated);
       const result = await cartManager.updateQuantity(productId, quantity);
+      if (!result.success) {
+        throw new Error(result.error || "Error updating quantity");
+      }
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
     onError: (error) => {
-      toast.error("Error updating quantity");
+      toast.error(error instanceof Error ? error.message : "Error updating quantity");
     },
   });
   return {

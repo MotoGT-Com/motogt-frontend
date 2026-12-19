@@ -10,11 +10,16 @@ export async function action({ request }: Route.ActionArgs) {
     body: { refreshToken },
   });
   if (refreshResponse.error) {
-    return Response.json({ error: "Failed to refresh token" }, { status: 401 });
+    const rejected = refreshResponse.response?.status < 500;
+    return Response.json(
+      { error: "Failed to refresh token" },
+      { status: rejected ? 401 : 503 }
+    );
   }
-  refreshTokenCookie.serialize(refreshResponse.data.data.refreshToken);
-  accessTokenCookie.serialize(refreshResponse.data.data.accessToken);
-  return {
-    accessToken: refreshResponse.data.data.accessToken,
-  };
+  const { accessToken, refreshToken: nextRefreshToken } =
+    refreshResponse.data.data;
+  const headers = new Headers();
+  headers.append("Set-Cookie", await refreshTokenCookie.serialize(nextRefreshToken));
+  headers.append("Set-Cookie", await accessTokenCookie.serialize(accessToken));
+  return Response.json({ accessToken }, { headers });
 }
