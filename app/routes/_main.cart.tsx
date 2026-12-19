@@ -51,7 +51,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     // Return empty cart for error cases
     return {
       recommendedProductsResponse: null,
-      isAuthenticated: false,
+      isAuthenticated: context.get(authContext).isAuthenticated,
     };
   }
 }
