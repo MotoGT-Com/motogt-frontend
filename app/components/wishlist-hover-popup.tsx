@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { useState, useEffect } from "react";
 import { Link, href, useRouteLoaderData } from "react-router";
 import { Loader2, Heart } from "lucide-react";
@@ -135,8 +136,9 @@ export function WishlistHoverPopup({ children }: { children: React.ReactNode }) 
                     to={productPath}
                     className="group flex items-center gap-3 rounded-[6px] border border-[#e6e6e6] bg-white px-3 py-2 hover:border-[#cf172f] hover:bg-[#fff5f6] transition-colors"
                   >
-                    <img
+                    <ProductImage
                       src={item.mainImage ?? "/car-placeholder.png"}
+                      sizes="48px"
                       alt={name}
                       className="h-12 w-12 object-contain shrink-0"
                       loading="lazy"

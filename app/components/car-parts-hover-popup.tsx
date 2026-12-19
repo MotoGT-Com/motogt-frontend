@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 import { useQuery } from "@tanstack/react-query";
 import { homeSubcategoriesQueryOptions, garageCarsQueryOptions } from "~/lib/queries";
@@ -62,9 +63,12 @@ const DEFAULT_FEATURED_SLUG = "jetour-t2-matt-black-body-kit";
 
 export function CarPartsHoverPopup({ children }: { children: React.ReactNode }) {
   const { i18n, t } = useTranslation("common");
-  const { data: subcategories, isLoading: subcategoriesLoading } = useQuery(
-    homeSubcategoriesQueryOptions()
-  );
+  // The menu data loads when the link is first pointed at, not on every page view.
+  const [isRequested, setIsRequested] = useState(false);
+  const { data: subcategories, isPending: subcategoriesLoading } = useQuery({
+    ...homeSubcategoriesQueryOptions(),
+    enabled: isRequested,
+  });
 
   const loaderData = useRouteLoaderData<Route.ComponentProps["loaderData"]>("routes/_main");
   const isAuthenticated = loaderData?.isAuthenticated;
@@ -74,7 +78,7 @@ export function CarPartsHoverPopup({ children }: { children: React.ReactNode }) 
 
   const { data: garageCarsData, isLoading: garageCarsLoading } = useQuery({
     ...garageCarsQueryOptions,
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && isRequested,
   });
 
   const userCars = garageCarsData?.userCars ?? [];
@@ -190,7 +194,9 @@ export function CarPartsHoverPopup({ children }: { children: React.ReactNode }) 
       }
       return null;
     },
-    enabled: !hasGarageCars || (garageProductsReady && !useGarageFeatured),
+    enabled:
+      isRequested &&
+      (!hasGarageCars || (garageProductsReady && !useGarageFeatured)),
     staleTime: 60_000,
   });
 
@@ -253,7 +259,13 @@ export function CarPartsHoverPopup({ children }: { children: React.ReactNode }) 
   return (
     <HoverCard key={i18n.language} openDelay={200} closeDelay={100}>
       <HoverCardTrigger asChild>
-        <span className="inline-flex">{children}</span>
+        <span
+          className="inline-flex"
+          onPointerEnter={() => setIsRequested(true)}
+          onFocus={() => setIsRequested(true)}
+        >
+          {children}
+        </span>
       </HoverCardTrigger>
       <HoverCardContent
         className="hidden md:block w-auto max-w-[min(100vw-1.5rem,36rem)] p-4 bg-[#f2f2f2] border border-[#e6e6e6] rounded-[2px] shadow-[0_4px_10px_0_rgba(0,0,0,0.10)] z-50"
@@ -322,9 +334,10 @@ export function CarPartsHoverPopup({ children }: { children: React.ReactNode }) 
                   const content = (
                     <>
                       <div className="h-[119px] w-full bg-gray-50 overflow-hidden">
-                        <img
+                        <ProductImage
                           loading="lazy"
                           src={featuredProduct.mainImage || fp.secondaryImage || ""}
+                          sizes="320px"
                           alt={productName}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                         />

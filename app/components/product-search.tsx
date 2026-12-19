@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { SimpleCard } from "~/components/ui/card";
@@ -594,9 +595,10 @@ function ProductSearch({
                         <>
                           <div className="w-12 h-12 bg-gray-100 rounded-md flex-shrink-0 overflow-hidden">
                             {product.mainImage && (
-                              <img
+                              <ProductImage
                               loading="lazy"
                                 src={product.mainImage}
+                                sizes="48px"
                                 alt={productName}
                                 className="w-full h-full object-cover"
                               />

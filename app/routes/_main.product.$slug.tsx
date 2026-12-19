@@ -31,7 +31,11 @@ import { config } from "~/config";
 import { buildProductPath, buildProductSlugSegment, extractProductIdFromSlugSegment } from "~/lib/product-url";
 import { useCurrency } from "~/hooks/use-currency";
 import { ProductDetailImage, ProductDetailThumb } from "~/components/product-detail-image";
-import { productImageWithFormatPreference } from "~/lib/product-image";
+import {
+  PRODUCT_DETAIL_IMAGE_SIZES,
+  productImageSources,
+  productImageWithFormatPreference,
+} from "~/lib/product-image";
 import { resolveProductSpecsByLanguage } from "~/lib/product-specs";
 import {
   comingSoonButtonClassName,
@@ -256,19 +260,27 @@ export const meta: Route.MetaFunction = (args) => {
     product.translations.find((t) => t.languageCode === "en")?.name ||
     product.translations[0].name;
 
-  const preloadHref = args.loaderData.preloadPrimaryImageUrl;
+  const preloadUrl = args.loaderData.preloadPrimaryImageUrl;
+  // Must match what <ProductDetailImage> requests, or the photo downloads twice.
+  const preloadImage = preloadUrl ? productImageSources(preloadUrl) : null;
 
   return mergeMeta(args, [
     {
       title: `${capitalizeWords(englishTitle)} - MotoGT`,
     },
-    ...(preloadHref
+    ...(preloadImage
       ? ([
           {
             tagName: "link" as const,
             rel: "preload",
             as: "image",
-            href: preloadHref,
+            href: preloadImage.src,
+            ...(preloadImage.srcSet
+              ? {
+                  imageSrcSet: preloadImage.srcSet,
+                  imageSizes: PRODUCT_DETAIL_IMAGE_SIZES,
+                }
+              : {}),
             fetchPriority: "high",
           },
         ] as const)
