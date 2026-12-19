@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { Loader2 } from "lucide-react";
 import { Link } from "react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -133,8 +134,9 @@ export function AvailableCarCard({
     <SimpleCard className="group flex h-full flex-col overflow-hidden border-neutral-200/90 bg-white p-0 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md">
       <Link to={shopHref} className="relative block overflow-hidden bg-[#f4f4f5]">
         <div className="aspect-[16/10] w-full px-4 pt-4 sm:aspect-[5/3]">
-          <img
+          <ProductImage
             src={car.car_image || "/car-placeholder.png"}
+            sizes="(max-width: 639px) 92vw, 400px"
             alt={`${car.brand} ${car.model}`}
             className="h-full w-full object-contain object-center transition duration-500 group-hover:scale-[1.03]"
             loading="lazy"

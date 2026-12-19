@@ -1,13 +1,16 @@
-import flags from "react-phone-number-input/flags";
-import * as RPNInput from "react-phone-number-input";
+import { AE, JO, QA, SA } from "country-flag-icons/react/3x2";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrency } from "~/hooks/use-currency";
 import type { Currency } from "~/lib/constants";
 
+/** Only the flags the bar can show: the full set is 50 KB (gzipped) on every page. */
+const BANNER_FLAGS = { AE, JO, QA, SA };
+type BannerCountry = keyof typeof BANNER_FLAGS;
+
 interface AnnouncementBarProps {
   message?: string;
-  countryCode?: RPNInput.Country;
+  countryCode?: BannerCountry;
   className?: string;
   textClassName?: string;
 }
@@ -30,7 +33,7 @@ const BANNER_BY_CURRENCY: Record<
       | "home:announcement.deliverySA"
       | "home:announcement.deliveryQA";
     fallbackMessage: string;
-    countryCode: RPNInput.Country;
+    countryCode: BannerCountry;
   }
 > = {
   JOD: {
@@ -102,7 +105,7 @@ export function AnnouncementBar({
     message ??
     t(bannerContent.messageKey, { defaultValue: bannerContent.fallbackMessage });
   const displayCountryCode = countryCode ?? bannerContent.countryCode;
-  const Flag = displayCountryCode ? flags[displayCountryCode] : null;
+  const Flag = displayCountryCode ? BANNER_FLAGS[displayCountryCode] : null;
 
   return (
     <div className={`${className} w-full py-3`}>

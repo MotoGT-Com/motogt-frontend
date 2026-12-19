@@ -47,7 +47,10 @@ function ProductCarousel({
           key={`${id}-${product.id}-${index}`}
           className="basis-[87%] md:basis-[26%] shrink-0"
         >
-          <ProductCard product={product} />
+          <ProductCard
+            product={product}
+            imageSizes="(max-width: 767px) 80vw, 26vw"
+          />
         </div>
       ))}
     </>

@@ -10,6 +10,12 @@ export default defineConfig(({ mode }) => {
   const apiProxyTarget = env.VITE_API_BASE_URL || "https://api.motogt.com";
 
   return {
+    define: {
+      // Vercel sets VERCEL=1 during its builds; only there does /_vercel/image exist.
+      "import.meta.env.VITE_IMAGE_OPTIMIZER": JSON.stringify(
+        process.env.VERCEL ? "vercel" : ""
+      ),
+    },
     plugins: [tailwindcss(), reactRouter(), tsconfigPaths()],
     server: {
       host: true, // Allow external connections

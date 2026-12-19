@@ -290,7 +290,7 @@ function MainContent({ matches, loaderData }: Route.ComponentProps) {
 
           {/* Logo */}
           <div className="flex items-center md:flex-1 md:justify-center">
-            <Link to={href("/")} prefetch="render" target="_self">
+            <Link to={href("/")} prefetch="intent" target="_self">
               <span className="sr-only">Home</span>
               <Logo variant="primary" className="w-36 md:w-44" />
             </Link>
@@ -308,7 +308,7 @@ function MainContent({ matches, loaderData }: Route.ComponentProps) {
               onRemove={(productId: string) => removeFromCartMutation.mutate(productId)}
               isRemoving={removeFromCartMutation.isPending}
             >
-              <NavLink to={href("/cart")} prefetch="render">
+              <NavLink to={href("/cart")} prefetch="intent">
                 {({ isActive }) => (
                   <Button
                     variant="outline"
@@ -376,7 +376,7 @@ function MainContent({ matches, loaderData }: Route.ComponentProps) {
                 withCloseButton={false}
               >
                 <SheetHeader className="pb-0 flex flex-row items-center gap-4 mb-6">
-                  <Link to={href("/")} prefetch="render" target="_self">
+                  <Link to={href("/")} prefetch="intent" target="_self">
                     <span className="sr-only">Home</span>
                     <Logo variant="primary" className="w-44" />
                   </Link>
@@ -685,7 +685,7 @@ function NavLinkButton({
   children,
   icon: Icon,
   navLinkOnClick,
-  prefetch = "render",
+  prefetch = "intent",
   ...props
 }: React.ComponentProps<typeof Button> &
   Pick<React.ComponentProps<typeof NavLink>, "prefetch" | "to"> & {
