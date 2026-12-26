@@ -4,6 +4,7 @@ import type { Route } from "./+types/_main.cart";
 import { getApiProductsPublic } from "~/lib/client";
 import { defaultParams } from "~/lib/api-client";
 import { useCartManager } from "~/lib/cart-manager";
+import { trackCheckoutLoginPrompt, trackViewCart } from "~/lib/analytics-ecommerce";
 import { href, Link } from "react-router";
 import { authContext } from "~/context";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { CartItemComponent } from "~/components/cart-item";
 import { useTranslation } from "react-i18next";
 import ProductsHorizontalScroll from "~/components/ProductsHorizontalScroll";
 import { useCurrency } from "~/hooks/use-currency";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { WhatsAppButton } from "~/components/whatsapp-button";
 import getLocalizedTranslation from "~/lib/get-locale-translation";
 import type { ProductItem } from "~/lib/client/types.gen";
@@ -67,6 +68,14 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
   const { selectedCurrency, batchConvert } = useCurrency();
   const [convertedSubtotal, setConvertedSubtotal] = useState<number | null>(null);
   const [isLoadingPrices, setIsLoadingPrices] = useState(false);
+
+  const hasTrackedViewCart = useRef(false);
+  useEffect(() => {
+    const items = cartQuery.data?.items;
+    if (hasTrackedViewCart.current || !items?.length) return;
+    hasTrackedViewCart.current = true;
+    trackViewCart(items);
+  }, [cartQuery.data]);
 
   // Calculate cart totals from API data or calculate from items
   const calculateTotals = () => {
@@ -127,6 +136,7 @@ export default function Cart({ loaderData }: Route.ComponentProps) {
     }
 
     event.preventDefault();
+    trackCheckoutLoginPrompt();
     openAuthModal("register", {
       intent: {
         type: "checkout",

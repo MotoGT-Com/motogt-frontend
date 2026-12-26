@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { href, Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import * as RPNInput from "react-phone-number-input";
@@ -41,6 +41,12 @@ import { useMutation } from "@tanstack/react-query";
 import { guestCheckoutMutationOptions } from "~/lib/queries";
 import { toast } from "sonner";
 import { useCartManager } from "~/lib/cart-manager";
+import {
+  rememberCardPurchase,
+  trackBeginCheckout,
+  trackPaymentFailed,
+  trackPurchase,
+} from "~/lib/analytics-ecommerce";
 import { usePayment } from "~/lib/use-payment";
 import { backupCart, saveGuestPaymentInfo } from "~/lib/payment-utils";
 import { useCurrency } from "~/hooks/use-currency";
@@ -162,6 +168,14 @@ export default function GuestCheckout({ loaderData }: Route.ComponentProps) {
     actual: number;
     percentChange: number;
   } | null>(null);
+
+  const hasTrackedBeginCheckout = useRef(false);
+  useEffect(() => {
+    const items = cartQuery.data?.items;
+    if (hasTrackedBeginCheckout.current || !items?.length) return;
+    hasTrackedBeginCheckout.current = true;
+    trackBeginCheckout(items);
+  }, [cartQuery.data]);
 
   // Load stored promo code
   useEffect(() => {
@@ -368,8 +382,10 @@ export default function GuestCheckout({ loaderData }: Route.ComponentProps) {
             try {
               setIsRedirectingToGateway(true);
               saveGuestPaymentInfo(email.trim(), orderData.orderNumber);
+              rememberCardPurchase(orderData);
               await initiatePayment(orderData.orderId, orderData.orderNumber);
             } catch {
+              trackPaymentFailed("gateway_unavailable");
               setIsRedirectingToGateway(false);
               toast.error(t("messages.paymentInitiationFailed"));
               // Navigate to confirmation with the order info we have
@@ -380,6 +396,7 @@ export default function GuestCheckout({ loaderData }: Route.ComponentProps) {
               setLoading(false);
             }
           } else {
+            trackPurchase(orderData);
             toast.success(t("messages.orderPlaced"));
             navigate(
               `/guest-order-confirmation?orderNumber=${encodeURIComponent(orderData.orderNumber)}&email=${encodeURIComponent(email.trim())}`
