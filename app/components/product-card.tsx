@@ -5,6 +5,8 @@
 // - Wishlist (favorites) toggle
 // - Add-to-cart interaction
 import { SimpleCard } from "./ui/card";
+import { ProductImage } from "./product-image";
+import { productImageSources } from "~/lib/product-image";
 import { CheckIcon, ImageIcon, Loader2, XIcon } from "lucide-react";
 import { Button } from "./ui/button";
 import { Link, href, useLocation, useRouteLoaderData } from "react-router";
@@ -53,13 +55,9 @@ type FavoriteItem = ProductItem | GetApiHomeExteriorProductsResponse["data"][0];
 const PRODUCT_CARD_IMAGE_WIDTH = 800;
 const PRODUCT_CARD_IMAGE_HEIGHT = 600;
 
-/**
- * Use the original asset URL. (Query-based CDN resizing is intentionally not applied here —
- * appending w/h broke some CloudFront origins while `width`/`height` on <img> still reserve layout.)
- */
-function productImageSrc(url: string): string {
-  return url?.trim() ?? "";
-}
+/** How wide the photo is drawn in the two-/three-column product grids. */
+const PRODUCT_GRID_IMAGE_SIZES =
+  "(max-width: 767px) 45vw, (max-width: 1280px) 32vw, 400px";
 
 /**
  * Product image: fixed aspect-ratio box + shimmer until load to minimize CLS.
@@ -97,17 +95,19 @@ function ProductImagePlaceholder({
 function BlurUpImage({
   src,
   alt,
+  sizes,
   className,
 }: {
   src: string;
   alt: string;
+  sizes: string;
   className?: string;
 }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const imgRef = useRef<HTMLImageElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
 
-  const displaySrc = src ? productImageSrc(src) : "";
+  const displaySrc = src?.trim() ?? "";
 
   const frameClass = cn(
     "relative w-full aspect-[4/3] overflow-hidden rounded-md bg-muted/30",
@@ -121,35 +121,8 @@ function BlurUpImage({
     setIsLoaded(false);
     setHasError(false);
 
-    const img = imgRef.current;
-    if (!img) return;
-
-    const markLoaded = () => {
-      setIsLoaded(true);
-    };
-
-    if (img.complete) {
-      if (img.naturalWidth === 0) {
-        setHasError(true);
-        setIsLoaded(true);
-      } else {
-        markLoaded();
-      }
-      return;
-    }
-
-    img.addEventListener("load", markLoaded, { once: true });
-    img.addEventListener(
-      "error",
-      () => {
-        setHasError(true);
-        setIsLoaded(true);
-      },
-      { once: true }
-    );
-    return () => {
-      img.removeEventListener("load", markLoaded);
-    };
+    const img = frameRef.current?.querySelector("img");
+    if (img?.complete && img.naturalWidth > 0) setIsLoaded(true);
   }, [displaySrc]);
 
   if (!displaySrc || hasError) {
@@ -157,20 +130,19 @@ function BlurUpImage({
   }
 
   return (
-    <div className={frameClass}>
+    <div ref={frameRef} className={frameClass}>
       {!isLoaded && (
         <div
           className="absolute inset-0 z-[1] skeleton-shimmer rounded-md"
           aria-hidden
         />
       )}
-      <img
-        ref={imgRef}
+      <ProductImage
         src={displaySrc}
         alt={alt}
         width={PRODUCT_CARD_IMAGE_WIDTH}
         height={PRODUCT_CARD_IMAGE_HEIGHT}
-        sizes="(max-width: 768px) 45vw, (max-width: 1280px) 32vw, 400px"
+        sizes={sizes}
         loading="lazy"
         decoding="async"
         className={cn(
@@ -179,6 +151,10 @@ function BlurUpImage({
         )}
         onLoad={() => setIsLoaded(true)}
         onError={() => {
+          setHasError(true);
+          setIsLoaded(true);
+        }}
+        onEarlyFailure={() => {
           setHasError(true);
           setIsLoaded(true);
         }}
@@ -220,6 +196,7 @@ function ProductCard({
   onFavorite,
   carFilter,
   imageOrder = "secondary-first",
+  imageSizes = PRODUCT_GRID_IMAGE_SIZES,
 }: {
   product: ProductItem | GetApiHomeExteriorProductsResponse["data"][0];
   className?: string;
@@ -236,6 +213,8 @@ function ProductCard({
    * (primary-first). Car care products are always primary-first.
    */
   imageOrder?: "primary-first" | "secondary-first";
+  /** `sizes` for the photo when the card is not in a product grid. */
+  imageSizes?: string;
 }) {
   // Global layout loader gives us auth info.
   const loaderData =
@@ -262,25 +241,31 @@ function ProductCard({
     product.productType && isCarCareProductType(product.productType)
       ? "primary-first"
       : imageOrder;
-  const cardImageSrc =
+  const [defaultImage, hoverImage] =
     effectiveImageOrder === "primary-first"
-      ? isHovered
-        ? secondaryImage
-        : primaryImage
-      : isHovered
-        ? primaryImage
-        : secondaryImage;
+      ? [primaryImage, secondaryImage]
+      : [secondaryImage, primaryImage];
+  const cardImageSrc = isHovered ? hoverImage : defaultImage;
 
-  // Warm both images cache so the hover swap is instant.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const imageUrls = [product.mainImage, product.secondaryImage].filter(Boolean);
-    imageUrls.forEach((url) => {
-      const preloadImage = new Image();
-      preloadImage.src = productImageSrc(url as string);
-    });
-  }, [product.mainImage, product.secondaryImage]);
+  // Fetch the hover image only once the pointer is on the card, and swap when it
+  // is ready. Loading it on mount downloaded two images for every card on the page.
+  const isPointerOverRef = useRef(false);
+  const handleMouseEnter = () => {
+    isPointerOverRef.current = true;
+    if (!hoverImage || hoverImage === defaultImage) return;
+    const image = new Image();
+    image.onload = () => {
+      if (isPointerOverRef.current) setIsHovered(true);
+    };
+    const sources = productImageSources(hoverImage);
+    image.sizes = imageSizes;
+    if (sources.srcSet) image.srcset = sources.srcSet;
+    image.src = sources.src;
+  };
+  const handleMouseLeave = () => {
+    isPointerOverRef.current = false;
+    setIsHovered(false);
+  };
   
   // Currency hook for price conversion
   const { selectedCurrency, convertPrice } = useCurrency();
@@ -638,8 +623,8 @@ function ProductCard({
         "p-3 rounded-lg flex flex-col relative isolate min-w-0 h-full min-h-0",
         className
       )}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       {/* Clickable overlay that turns the whole card into a link, while
           allowing inner buttons (wishlist / add-to-cart) to stay interactive. */}
@@ -679,6 +664,7 @@ function ProductCard({
           key={isHovered ? "hover" : "default"}
           src={cardImageSrc}
           alt={productName || "Product Image"}
+          sizes={imageSizes}
         />
       </div>
 

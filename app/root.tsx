@@ -8,10 +8,10 @@ import { Toaster } from "~/components/ui/sonner";
 import { globalAuthMiddleware } from "./lib/auth-middleware";
 import { I18nextProvider } from "react-i18next";
 import i18n from "./lib/i18n";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { config } from "./config";
 import { getLocaleWithCookie } from "./lib/i18n-cookie";
-import { AuthModalProvider } from "./context/AuthModalContext";
+import { AuthModalProvider, useAuthModal } from "./context/AuthModalContext";
 import { GaragePopupProvider } from "./context/GaragePopupContext";
 import { ProductQuickViewProvider } from "./context/ProductQuickViewContext";
 import { useIdleReady, idleReadyRootNonCriticalScripts } from "~/hooks/use-idle-ready";
@@ -22,9 +22,35 @@ const SpeedInsights = lazy(() =>
     default: module.SpeedInsights,
   }))
 );
-const AuthModal = lazy(() =>
-  import("~/components/auth/AuthModal").then((m) => ({ default: m.AuthModal }))
+const AuthModal = lazy<ComponentType>(() =>
+  import("~/components/auth/AuthModal")
+    .then((m) => ({ default: m.AuthModal }))
+    .catch(() => {
+      // Offline, or an old tab after a deploy: the full sign-in page still works
+      window.location.assign("/login");
+      return { default: () => null };
+    })
 );
+
+/** Loads the sign-in window the first time it is opened, then keeps it mounted. */
+function AuthModalOnDemand() {
+  const { isOpen } = useAuthModal();
+  const [wasOpened, setWasOpened] = useState(false);
+  if (isOpen && !wasOpened) setWasOpened(true);
+
+  return wasOpened ? (
+    <Suspense
+      fallback={
+        <div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/50">
+          <span className="size-8 animate-spin rounded-full border-4 border-white border-t-transparent" />
+          <span className="sr-only">Loading</span>
+        </div>
+      }
+    >
+      <AuthModal />
+    </Suspense>
+  ) : null;
+}
 
 export const middleware: MiddlewareFunction[] = [globalAuthMiddleware];
 
@@ -208,9 +234,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 <ProductQuickViewProvider>
                   <AuthModalProvider>
                     {children}
-                    <Suspense fallback={null}>
-                      <AuthModal />
-                    </Suspense>
+                    <AuthModalOnDemand />
                   </AuthModalProvider>
                 </ProductQuickViewProvider>
               </GaragePopupProvider>

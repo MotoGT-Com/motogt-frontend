@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useRouteLoaderData } from "react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -87,7 +88,7 @@ function BannerProductCard({ product, name }: { product: ProductItem; name: stri
 
       {/* Image — flex-1 fills space above actions on mobile (170px total card); fixed height on md+ */}
       <div className="flex min-h-0 flex-1 items-center justify-center bg-white px-2 pt-2 md:h-[180px] md:flex-none md:px-3 md:pt-3">
-        <img src={image} alt={name} loading="lazy" className="h-full w-auto max-w-full object-contain" />
+        <ProductImage src={image} sizes="240px" alt={name} loading="lazy" className="h-full w-auto max-w-full object-contain" />
       </div>
 
       {/* Bottom section */}

@@ -19,12 +19,50 @@ export function productImageWithFormatPreference(url: string | undefined | null)
   return `${u}${sep}format=${encodeURIComponent(fmt)}`;
 }
 
-/** Width hints for responsive srcset (single origin URL; browser picks one candidate). */
-const PDP_SRC_WIDTHS = [640, 960, 1280] as const;
+/**
+ * Widths and quality must match `images` in vercel.json: the optimizer rejects
+ * anything else. Each extra width is another billed transformation per photo.
+ */
+export const OPTIMIZED_IMAGE_WIDTHS = [256, 384, 640, 828, 1280] as const;
+export const OPTIMIZED_IMAGE_QUALITY = 75;
+export const OPTIMIZED_IMAGE_HOSTS = [
+  "d3azovqf360j9o.cloudfront.net",
+  "motogt-images.s3.me-central-1.amazonaws.com",
+] as const;
 
-export function buildProductDetailSrcSet(optimizedUrl: string): string {
-  if (!optimizedUrl) return "";
-  return PDP_SRC_WIDTHS.map((w) => `${optimizedUrl} ${w}w`).join(", ");
+/** Set by vite.config.ts: the optimizer endpoint only exists on Vercel. */
+const isOptimizerAvailable = import.meta.env.VITE_IMAGE_OPTIMIZER === "vercel";
+
+function isOptimizable(url: string): boolean {
+  if (!isOptimizerAvailable) return false;
+  try {
+    const { protocol, hostname } = new URL(url);
+    return (
+      protocol === "https:" &&
+      (OPTIMIZED_IMAGE_HOSTS as readonly string[]).includes(hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `src`/`srcSet` for a product photo. Originals are up to 1.6 MB, so on Vercel the
+ * browser picks a resized WebP; elsewhere (dev, unknown hosts) it gets the original.
+ */
+export function productImageSources(url: string | undefined | null): {
+  src: string;
+  srcSet?: string;
+} {
+  const original = productImageWithFormatPreference(url);
+  if (!isOptimizable(original)) return { src: original };
+
+  const at = (width: number) =>
+    `/_vercel/image?url=${encodeURIComponent(original)}&w=${width}&q=${OPTIMIZED_IMAGE_QUALITY}`;
+  return {
+    src: at(640),
+    srcSet: OPTIMIZED_IMAGE_WIDTHS.map((w) => `${at(w)} ${w}w`).join(", "),
+  };
 }
 
 export const PRODUCT_DETAIL_IMAGE_SIZES =

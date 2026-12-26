@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/components/ui/hover-card";
 import { Link, href } from "react-router";
 import { Button } from "~/components/ui/button";
@@ -139,8 +140,9 @@ export function CartHoverPopup({
                   >
                     <div className="size-10 bg-muted rounded-md overflow-hidden shrink-0">
                       {item.productImage ? (
-                        <img
+                        <ProductImage
                           src={item.productImage}
+                          sizes="40px"
                           alt=""
                           className="size-full object-cover"
                           loading="lazy"
@@ -185,7 +187,7 @@ export function CartHoverPopup({
           <div className="px-5 pb-5">
             <div className="flex flex-col gap-2">
               <Button className={cn("w-full h-10 font-semibold font-sans normal-case")} asChild>
-                <Link to={href("/cart")} prefetch="render">
+                <Link to={href("/cart")} prefetch="intent">
                   {strings.cta}
                 </Link>
               </Button>

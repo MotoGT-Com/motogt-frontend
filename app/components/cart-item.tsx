@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { Button } from "./ui/button";
 import { Loader2, Minus, Plus, Trash2 } from "lucide-react";
 import type { CartResponse } from "~/lib/client/types.gen";
@@ -97,9 +98,10 @@ export function CartItemComponent({
       }`}
     >
       {/* Image - Mobile: 94px x 68px, Desktop: 98px x 72px */}
-      <img
+      <ProductImage
         loading="lazy"
         src={productImage}
+        sizes="98px"
         alt={productName}
         className="w-[94px] h-[68px] md:w-[98px] md:h-[72px] rounded-[1.574px] object-cover shrink-0"
       />

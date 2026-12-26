@@ -408,17 +408,19 @@ export default function ShopByProductType({
               {t("sections.shopYourGear")}
             </h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4">
-              {MOTORCYCLES_CATEGORIES.map((cat) => (
+              {MOTORCYCLES_CATEGORIES.map((cat, index) => (
                 <Link
                   key={cat.id}
                   to={`${href("/shop/:productType", { productType: loaderData.productTypeSlug })}${serializeShopURL({ categories: [cat.id] })}`}
-                  prefetch="render"
+                  prefetch="intent"
                 >
                   <SimpleCard className="aspect-[5/4] font-koulen group bg-primary text-white uppercase p-6 flex flex-col justify-end relative overflow-hidden">
                     <img
                       src={cat.image}
                       alt={t(cat.labelKey)}
-                      loading="lazy"
+                      // The first rows are on screen at once on a phone
+                      loading={index < 4 ? "eager" : "lazy"}
+                      fetchPriority={index < 2 ? "high" : undefined}
                       className="absolute -top-6 -end-12 w-[100%] h-[100%] object-contain object-right object-top origin-top-right group-hover:scale-110 group-hover:-rotate-3 transition-all duration-500"
                     />
                     <h3 className="text-2xl max-w-20 z-10">{t(cat.labelKey)}</h3>

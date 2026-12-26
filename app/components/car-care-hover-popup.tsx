@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { useState, useEffect, useMemo } from "react";
 import { Link, href, useRouteLoaderData } from "react-router";
 import { Loader2 } from "lucide-react";
@@ -144,8 +145,9 @@ export function CarCareHoverPopup({ children }: { children: React.ReactNode }) {
 
     const inner = (
       <>
-        <img
+        <ProductImage
           src={item.mainImage ?? "/car-placeholder.png"}
+          sizes="48px"
           alt={name}
           className="h-12 w-12 object-contain shrink-0"
           loading="lazy"

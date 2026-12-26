@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 import { useQuery } from "@tanstack/react-query";
 import { Link, href, useRouteLoaderData } from "react-router";
@@ -91,6 +92,8 @@ function resolveMotorcyclesProductType(
  */
 export function MotorcyclesHoverPopup({ children }: { children: React.ReactNode }) {
   const { i18n, t } = useTranslation("common");
+  // The menu data loads when the link is first pointed at, not on every page view.
+  const [isRequested, setIsRequested] = useState(false);
   const loaderData = useRouteLoaderData<Route.ComponentProps["loaderData"]>("routes/_main");
   const productTypes = loaderData?.productTypes ?? [];
   const motorcyclesType = useMemo(() => resolveMotorcyclesProductType(productTypes), [productTypes]);
@@ -121,7 +124,7 @@ export function MotorcyclesHoverPopup({ children }: { children: React.ReactNode 
       }
       return all;
     },
-    enabled: !!motorcyclesType,
+    enabled: isRequested && !!motorcyclesType,
   });
 
   const productsQuery = useQuery({
@@ -150,7 +153,7 @@ export function MotorcyclesHoverPopup({ children }: { children: React.ReactNode 
       }
       return list;
     },
-    enabled: !!motorcyclesType,
+    enabled: isRequested && !!motorcyclesType,
   });
 
   const categoryFallback = t("nav.motorcyclesHoverCategoryFallback");
@@ -201,7 +204,13 @@ export function MotorcyclesHoverPopup({ children }: { children: React.ReactNode 
   return (
     <HoverCard key={i18n.language} openDelay={200} closeDelay={100}>
       <HoverCardTrigger asChild>
-        <span className="inline-flex">{children}</span>
+        <span
+          className="inline-flex"
+          onPointerEnter={() => setIsRequested(true)}
+          onFocus={() => setIsRequested(true)}
+        >
+          {children}
+        </span>
       </HoverCardTrigger>
       <HoverCardContent
         className="hidden md:block w-auto max-w-[min(100vw-1.5rem,36rem)] p-4 bg-[#f2f2f2] border border-[#e6e6e6] rounded-[2px] shadow-[0_4px_10px_0_rgba(0,0,0,0.10)] z-50"
@@ -285,9 +294,10 @@ export function MotorcyclesHoverPopup({ children }: { children: React.ReactNode 
                   const content = (
                     <>
                       <div className="h-[119px] w-full bg-gray-50 overflow-hidden">
-                        <img
+                        <ProductImage
                           loading="lazy"
                           src={featuredProduct.mainImage || fp.secondaryImage || ""}
+                          sizes="320px"
                           alt={productName}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                         />

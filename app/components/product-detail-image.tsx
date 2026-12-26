@@ -1,9 +1,6 @@
 import { cn } from "~/lib/utils";
-import {
-  buildProductDetailSrcSet,
-  productImageWithFormatPreference,
-  PRODUCT_DETAIL_IMAGE_SIZES,
-} from "~/lib/product-image";
+import { ProductImage } from "./product-image";
+import { PRODUCT_DETAIL_IMAGE_SIZES } from "~/lib/product-image";
 
 const PDP_MAIN_WIDTH = 1280;
 const PDP_MAIN_HEIGHT = 960;
@@ -27,13 +24,11 @@ export function ProductDetailImage({
   className,
   priority = false,
 }: ProductDetailImageProps) {
-  const optimized = productImageWithFormatPreference(src);
-  if (!optimized) return null;
+  if (!src?.trim()) return null;
 
   return (
-    <img
-      src={optimized}
-      srcSet={buildProductDetailSrcSet(optimized)}
+    <ProductImage
+      src={src.trim()}
       sizes={PRODUCT_DETAIL_IMAGE_SIZES}
       width={PDP_MAIN_WIDTH}
       height={PDP_MAIN_HEIGHT}
@@ -61,8 +56,7 @@ export function ProductDetailThumb({
   isSelected,
   onSelect,
 }: ProductDetailThumbProps) {
-  const optimized = productImageWithFormatPreference(src);
-  if (!optimized) return null;
+  if (!src?.trim()) return null;
 
   return (
     <button
@@ -74,9 +68,8 @@ export function ProductDetailThumb({
       )}
       onClick={onSelect}
     >
-      <img
-        src={optimized}
-        srcSet={buildProductDetailSrcSet(optimized)}
+      <ProductImage
+        src={src.trim()}
         sizes="120px"
         width={THUMB_WIDTH}
         height={THUMB_HEIGHT}

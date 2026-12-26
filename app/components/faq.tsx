@@ -47,7 +47,7 @@ export function Faq() {
 
       <div className="mt-10 flex justify-center">
         <Button asChild className="font-koulen">
-          <Link to={href("/support")} prefetch="render">
+          <Link to={href("/support")} prefetch="intent">
             {t("faq.supportCta")}
           </Link>
         </Button>

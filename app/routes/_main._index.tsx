@@ -1,3 +1,4 @@
+import { ProductImage } from "~/components/product-image";
 import { Await, href, Link } from "react-router";
 import type { Route } from "./+types/_main._index";
 
@@ -10,6 +11,7 @@ export function links() {
       imageSrcSet:
         "/hero-banner-640w.webp 640w, /hero-banner-1280w.webp 1280w, /hero-banner-2560w.webp 2560w",
       imageSizes: "100vw",
+      fetchPriority: "high" as const,
     },
   ];
 }
@@ -482,7 +484,7 @@ function HeroBannerCarousel() {
                     {slideContent}
                   </button>
                 ) : "to" in slide ? (
-                <Link to={slide.to} prefetch="render" draggable={false} className="group block h-full">
+                <Link to={slide.to} prefetch="intent" draggable={false} className="group block h-full">
                   {slideContent}
                 </Link>
                 ) : null}
@@ -609,7 +611,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </h1>
             <Link
               to={href("/available-cars")}
-              prefetch="render"
+              prefetch="intent"
               className="font-koulen text-xs uppercase tracking-wide text-white underline decoration-white/50 underline-offset-[5px] transition-colors hover:decoration-white md:shrink-0 md:pb-1.5 md:text-sm"
             >
               {t("home:hero.viewAllCars")}
@@ -756,10 +758,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 ];
 
                 return orderedCards.map((card) => (
-                  <Link key={card.key} to={card.hrefTo} prefetch="render">
+                  <Link key={card.key} to={card.hrefTo} prefetch="intent">
                     <SimpleCard className="aspect-[5/4] font-koulen group bg-primary text-white uppercase p-6 flex flex-col justify-end relative overflow-hidden">
-                      <img
+                      <ProductImage
                         src={card.imageSrc}
+                        sizes="(max-width: 767px) 45vw, 20vw"
                         alt={card.label}
                         loading="lazy"
                         className={card.imageClassName}
