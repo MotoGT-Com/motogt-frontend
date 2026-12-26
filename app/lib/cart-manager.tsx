@@ -40,6 +40,7 @@ import { useEffect, useRef } from "react";
 import { capitalizeWords } from "./utils";
 import getLocalizedTranslation from "./get-locale-translation";
 import i18n from "./i18n";
+import { trackAddToCart } from "./analytics-ecommerce";
 
 // Zod schemas for cart validation
 const ProductTranslationSchema = z.object({
@@ -537,7 +538,8 @@ export function useCartManager(isAuthenticated?: boolean) {
       const result = await cartManager.addToCart(product, product.quantity);
       return result;
     },
-    onSuccess: (_, product) => {
+    onSuccess: (result, product) => {
+      if (result.success) trackAddToCart(product);
       const productName =
         getLocalizedTranslation(product.productTranslations)?.name ||
         product.productTranslations[0]?.name ||

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { href, Link, useNavigate, type MiddlewareFunction } from "react-router";
 import { useTranslation } from "react-i18next";
 import * as RPNInput from "react-phone-number-input";
@@ -24,6 +24,12 @@ import { useMutation } from "@tanstack/react-query";
 import { checkoutMutationOptions } from "~/lib/queries";
 import { toast } from "sonner";
 import { useCartManager } from "~/lib/cart-manager";
+import {
+  rememberCardPurchase,
+  trackBeginCheckout,
+  trackPaymentFailed,
+  trackPurchase,
+} from "~/lib/analytics-ecommerce";
 import { usePayment } from "~/lib/use-payment";
 import { backupCart, loadPendingPayment, clearPendingPayment, } from "~/lib/payment-utils";
 import { useCurrency } from "~/hooks/use-currency";
@@ -144,6 +150,14 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
     useState<ValidatedPromoCode | null>(null);
   const [isValidatingPromo, setIsValidatingPromo] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const hasTrackedBeginCheckout = useRef(false);
+  useEffect(() => {
+    const items = cartQuery.data?.items;
+    if (hasTrackedBeginCheckout.current || !items?.length) return;
+    hasTrackedBeginCheckout.current = true;
+    trackBeginCheckout(items);
+  }, [cartQuery.data]);
 
   // Load promo code from localStorage after hydration to avoid mismatch
   useEffect(() => {
@@ -305,8 +319,10 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
     if (selectedPayment === "card" && orderData?.orderId && orderData?.orderNumber) {
       try {
         setIsRedirectingToGateway(true);
+        rememberCardPurchase(orderData);
         await initiatePayment(orderData.orderId, orderData.orderNumber);
       } catch (error) {
+        trackPaymentFailed("gateway_unavailable");
         setIsRedirectingToGateway(false);
         toast.error(t('messages.paymentInitiationFailed'));
         navigate(href("/profile/orders"));
@@ -314,6 +330,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
         setLoading(false);
       }
     } else {
+      trackPurchase(orderData);
       toast.success(t('messages.orderPlaced'));
       navigate(href("/profile/orders"));
       setLoading(false);
@@ -519,9 +536,11 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
           ) {
             try {
               setIsRedirectingToGateway(true);
+              rememberCardPurchase(orderData);
               await initiatePayment(orderData.orderId, orderData.orderNumber);
               // User will be redirected to MEPS, so we don't navigate here
             } catch (error) {
+              trackPaymentFailed("gateway_unavailable");
               setIsRedirectingToGateway(false);
               // Navigate to orders on payment initiation failure
               toast.error(
@@ -534,6 +553,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
             }
           } else {
             // For non-card payments, navigate to orders
+            trackPurchase(orderData);
             toast.success(t('messages.orderPlaced'));
             navigate(href("/profile/orders"));
             setLoading(false);

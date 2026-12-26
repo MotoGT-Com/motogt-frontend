@@ -11,11 +11,12 @@
  * 5. Invalidate cache on success
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, redirect, } from "react-router";
 import type { Route } from "./+types/_main.payment.callback";
 import { loadPaymentContext, clearPaymentContext, clearPendingPayment, pollPaymentStatus, restoreCartFromBackup, clearCartBackup, type PaymentStatusResult, loadGuestPaymentInfo, clearGuestPaymentInfo, } from "~/lib/payment-utils";
 import { getApiPaymentsStatusByOrderId } from "~/lib/client";
+import { trackCardPurchaseConfirmed, trackPaymentFailed, type PaymentFailureReason } from "~/lib/analytics-ecommerce";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, } from "~/components/ui/card";
@@ -74,7 +75,16 @@ export default function PaymentCallback() {
   });
   const [guestInfo, setGuestInfo] = useState<{ email: string; orderNumber: string } | null>(null);
 
+  // The check below can re-run on one visit (translations loading, for example).
+  const hasReportedFailure = useRef(false);
+
   useEffect(() => {
+    const reportFailureOnce = (reason: PaymentFailureReason) => {
+      if (hasReportedFailure.current) return;
+      hasReportedFailure.current = true;
+      trackPaymentFailed(reason);
+    };
+
     const verifyPayment = async () => {
       try {
         // Check if this is a guest payment
@@ -131,6 +141,14 @@ export default function PaymentCallback() {
 
         if (result.status === "captured") {
           setStatus("success");
+          if (result.data) {
+            trackCardPurchaseConfirmed({
+              orderId: context.orderId,
+              orderNumber: context.orderNumber,
+              amount: result.data.amount,
+              currency: result.data.currency,
+            });
+          }
 
           // Clear all payment-related storage
           clearPaymentContext();
@@ -143,6 +161,7 @@ export default function PaymentCallback() {
           await queryClient.invalidateQueries({ queryKey: ["cart"] });
         } else if (result.status === "failed") {
           setStatus("failed");
+          reportFailureOnce("declined");
           setErrorMessage(result.error || t('callback.failed.description'));
 
           // Clear payment context and pending flag
@@ -150,12 +169,14 @@ export default function PaymentCallback() {
           clearPendingPayment();
         } else if (result.status === "timeout") {
           setStatus("timeout");
+          reportFailureOnce("timeout");
           setErrorMessage(result.error || t('callback.timeout.description'));
 
           // Keep payment context and pending flag for later verification
         }
       } catch (error) {
         setStatus("failed");
+        reportFailureOnce("status_check_failed");
         setErrorMessage(
           error instanceof Error ? error.message : t('callback.failed.description')
         );

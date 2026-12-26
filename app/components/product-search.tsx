@@ -19,6 +19,7 @@ import {
   shopSearchParamsSchema,
 } from "~/lib/shop-search-params";
 import { useDebounce } from "use-debounce";
+import { trackSearch } from "~/lib/analytics-ecommerce";
 import { useTranslation } from "react-i18next";
 import getLocalizedTranslation from "~/lib/get-locale-translation";
 import { buildProductPath } from "~/lib/product-url";
@@ -303,6 +304,17 @@ function ProductSearch({
     staleTime: 30000, // Cache results for 30 seconds
     gcTime: 60000, // Keep in cache for 1 minute
   });
+
+  // Report a search once typing has settled, so "hon", "hond", "honda" is one.
+  const searchResultsCount = searchProductsQuery.data?.length;
+  useEffect(() => {
+    if (!shouldSearch || searchResultsCount === undefined) return;
+    const timer = setTimeout(
+      () => trackSearch(debouncedSearch, searchResultsCount),
+      1500
+    );
+    return () => clearTimeout(timer);
+  }, [shouldSearch, debouncedSearch, searchResultsCount]);
 
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);

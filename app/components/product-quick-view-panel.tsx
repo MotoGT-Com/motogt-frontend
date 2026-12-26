@@ -9,6 +9,7 @@ import { FavoritesButton } from "~/components/favorites-button";
 import { ProductCompatibleGarageBars } from "~/components/product-compatible-garage-bars";
 import { ProductFitmentBadge, isCarPartProduct } from "~/components/product-fitment-badge";
 import { useCartManager } from "~/lib/cart-manager";
+import { trackViewItem } from "~/lib/analytics-ecommerce";
 import { useFavoritesManager } from "~/lib/favorites-manager";
 import { carTrimsQueryOptions, productByIdQueryOptions } from "~/lib/queries";
 import getLocalizedTranslation from "~/lib/get-locale-translation";
@@ -63,6 +64,18 @@ export function ProductQuickViewPanel({
     setQuantity(1);
     setSelectedVariant(null);
   }, [productId]);
+
+  useEffect(() => {
+    if (!product) return;
+    trackViewItem({
+      productId: product.id,
+      itemCode: product.itemCode,
+      productTranslations: product.translations,
+      unitPrice: product.price,
+    });
+    // One view per product opened, not one per background refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
 
   useEffect(() => {
     if (!product?.variants?.length) return;

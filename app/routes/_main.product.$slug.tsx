@@ -5,6 +5,7 @@ import { ProductCard } from "~/components/product-card";
 import { Minus, Plus, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { getApiProductsPublic, getApiProductsPublicByProductId, getApiProductsPublicSlugBySlug, getApiProductTypes, } from "~/lib/client";
 import { useCartManager } from "~/lib/cart-manager";
+import { trackViewItem } from "~/lib/analytics-ecommerce";
 import { useFavoritesManager } from "~/lib/favorites-manager";
 import { defaultParams } from "~/lib/api-client";
 import { carTrimsQueryOptions } from "~/lib/queries";
@@ -368,6 +369,17 @@ export default function ProductPage({ loaderData }: Route.ComponentProps) {
 
   // Calculate current price (base price + variant adjustment)
   const currentPrice = product.price + (currentVariant?.priceAdjustment || 0);
+
+  useEffect(() => {
+    trackViewItem({
+      productId: product.id,
+      itemCode: product.itemCode,
+      productTranslations: product.translations,
+      unitPrice: currentPrice,
+    });
+    // One view per product, not one per size or price change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id]);
 
   // Currency conversion
   const { selectedCurrency, convertPrice } = useCurrency();
