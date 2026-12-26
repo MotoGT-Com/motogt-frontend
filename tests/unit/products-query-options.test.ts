@@ -15,6 +15,7 @@ describe("productsByTypeInfiniteQueryOptions", () => {
       "",
       "",
       null,
+      "", // carTrim
       null,
       null,
       "a,b",

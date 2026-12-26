@@ -1,11 +1,22 @@
-export function downloadInvoice(orderData: any) {
-  const invoiceHTML = `
+/** Names and addresses are typed by customers, so they must not run as HTML. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (char) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!
+  );
+}
+
+export function buildInvoiceHtml(orderData: any): string {
+  // Orders are stored in the currency they were paid in
+  const currency = escapeHtml(orderData.currency || "JOD");
+  return `
   <!DOCTYPE html>
   <html lang="en">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice - ${orderData.orderNumber}</title>
+    <title>Invoice - ${escapeHtml(orderData.orderNumber)}</title>
     <style>
       body {
         font-family: Arial, sans-serif;
@@ -135,7 +146,7 @@ export function downloadInvoice(orderData: any) {
           <h2>INVOICE</h2>
           <div class="info-item">
             <div class="info-label">Invoice Number</div>
-            <div class="info-value">${orderData.orderNumber}</div>
+            <div class="info-value">${escapeHtml(orderData.orderNumber)}</div>
           </div>
           <div class="info-item">
             <div class="info-label">Date</div>
@@ -162,10 +173,10 @@ export function downloadInvoice(orderData: any) {
               orderData.shippingAddress
                 ? `
               <div class="info-item">
-                <div class="info-value">${orderData.shippingAddress.addressLine1 || ""}</div>
-                ${orderData.shippingAddress.addressLine2 ? `<div class="info-value">${orderData.shippingAddress.addressLine2}</div>` : ""}
-                <div class="info-value">${orderData.shippingAddress.city || ""}, ${orderData.shippingAddress.state || ""} ${orderData.shippingAddress.postalCode || ""}</div>
-                <div class="info-value">${orderData.shippingAddress.country || ""}</div>
+                <div class="info-value">${escapeHtml(orderData.shippingAddress.addressLine1 || "")}</div>
+                ${orderData.shippingAddress.addressLine2 ? `<div class="info-value">${escapeHtml(orderData.shippingAddress.addressLine2)}</div>` : ""}
+                <div class="info-value">${escapeHtml(orderData.shippingAddress.city || "")}, ${escapeHtml(orderData.shippingAddress.state || "")} ${escapeHtml(orderData.shippingAddress.postalCode || "")}</div>
+                <div class="info-value">${escapeHtml(orderData.shippingAddress.country || "")}</div>
               </div>
             `
                 : '<div class="info-value">N/A</div>'
@@ -177,10 +188,10 @@ export function downloadInvoice(orderData: any) {
               orderData.billingAddress
                 ? `
               <div class="info-item">
-                <div class="info-value">${orderData.billingAddress.addressLine1 || ""}</div>
-                ${orderData.billingAddress.addressLine2 ? `<div class="info-value">${orderData.billingAddress.addressLine2}</div>` : ""}
-                <div class="info-value">${orderData.billingAddress.city || ""}, ${orderData.billingAddress.state || ""} ${orderData.billingAddress.postalCode || ""}</div>
-                <div class="info-value">${orderData.billingAddress.country || ""}</div>
+                <div class="info-value">${escapeHtml(orderData.billingAddress.addressLine1 || "")}</div>
+                ${orderData.billingAddress.addressLine2 ? `<div class="info-value">${escapeHtml(orderData.billingAddress.addressLine2)}</div>` : ""}
+                <div class="info-value">${escapeHtml(orderData.billingAddress.city || "")}, ${escapeHtml(orderData.billingAddress.state || "")} ${escapeHtml(orderData.billingAddress.postalCode || "")}</div>
+                <div class="info-value">${escapeHtml(orderData.billingAddress.country || "")}</div>
               </div>
             `
                 : '<div class="info-value">N/A</div>'
@@ -205,10 +216,10 @@ export function downloadInvoice(orderData: any) {
               .map(
                 (item: any) => `
               <tr>
-                <td>${item.product.translations[0].name}</td>
+                <td>${escapeHtml(item.product.translations[0].name)}</td>
                 <td>${item.quantity}</td>
-                <td>JOD ${item.unitPrice}</td>
-                <td>JOD ${(item.quantity * item.unitPrice).toFixed(2)}</td>
+                <td>${currency} ${item.unitPrice}</td>
+                <td>${currency} ${(item.quantity * item.unitPrice).toFixed(2)}</td>
               </tr>
             `
               )
@@ -220,14 +231,14 @@ export function downloadInvoice(orderData: any) {
       <div class="totals">
         <div class="total-row">
           <div class="total-label">Subtotal:</div>
-          <div class="total-value">JOD ${orderData.subtotalAmount || orderData.totalAmount}</div>
+          <div class="total-value">${currency} ${orderData.subtotalAmount || orderData.totalAmount}</div>
         </div>
         ${
           orderData.shippingAmount
             ? `
           <div class="total-row">
             <div class="total-label">Shipping:</div>
-            <div class="total-value">JOD ${orderData.shippingAmount}</div>
+            <div class="total-value">${currency} ${orderData.shippingAmount}</div>
           </div>
         `
             : ""
@@ -237,14 +248,14 @@ export function downloadInvoice(orderData: any) {
             ? `
           <div class="total-row">
             <div class="total-label">Discount:</div>
-            <div class="total-value">-JOD ${orderData.discountAmount}</div>
+            <div class="total-value">-${currency} ${orderData.discountAmount}</div>
           </div>
         `
             : ""
         }
         <div class="total-row grand-total">
           <div class="total-label">Total:</div>
-          <div class="total-value">JOD ${orderData.totalAmount}</div>
+          <div class="total-value">${currency} ${orderData.totalAmount}</div>
         </div>
       </div>
   
@@ -259,6 +270,10 @@ export function downloadInvoice(orderData: any) {
   </body>
   </html>
     `;
+}
+
+export function downloadInvoice(orderData: any) {
+  const invoiceHTML = buildInvoiceHtml(orderData);
 
   // Create a blob and download
   const blob = new Blob([invoiceHTML], { type: "text/html" });

@@ -55,4 +55,9 @@ describe("product URL utilities", () => {
       extractProductIdFromSlugSegment(`moto-jacket-${id}`)
     ).toBe(id);
   });
+
+  it("reads a whole UUID whose last part is only digits", () => {
+    const id = "7b8d532b-7737-4c66-bd5d-123456789012";
+    expect(extractProductIdFromSlugSegment(`engine-cover-${id}`)).toBe(id);
+  });
 });

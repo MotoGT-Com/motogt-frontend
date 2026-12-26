@@ -225,6 +225,12 @@ export function getFavoritesManager(
   return favoritesManagerInstance;
 }
 
+/** Turns a reported failure into a thrown one, so the mutation's onError runs. */
+function assertSucceeded(result: { success: boolean; error?: string }) {
+  if (!result.success) throw new Error(result.error || "Could not update favorites");
+  return result;
+}
+
 export function useFavoritesManager(isAuthenticated?: boolean) {
   const queryClient = useQueryClient();
 
@@ -243,8 +249,7 @@ export function useFavoritesManager(isAuthenticated?: boolean) {
   const addToFavoritesMutation = useMutation({
     mutationFn: async (product: FavoriteItem) => {
       const favoritesManager = getFavoritesManager(isAuthenticated);
-      const result = await favoritesManager.addToFavorites(product);
-      return result;
+      return assertSucceeded(await favoritesManager.addToFavorites(product));
     },
     onSuccess: (_, product) => {
       const productName =
@@ -267,8 +272,7 @@ export function useFavoritesManager(isAuthenticated?: boolean) {
   const removeFromFavoritesMutation = useMutation({
     mutationFn: async (product: FavoriteItem) => {
       const favoritesManager = getFavoritesManager(isAuthenticated);
-      const result = await favoritesManager.removeFromFavorites(product);
-      return result;
+      return assertSucceeded(await favoritesManager.removeFromFavorites(product));
     },
     onSuccess: (_, product) => {
       const productName =
@@ -292,9 +296,9 @@ export function useFavoritesManager(isAuthenticated?: boolean) {
     mutationFn: async (product: FavoriteItem & { isFavorite: boolean }) => {
       const favoritesManager = getFavoritesManager(isAuthenticated);
       if (product.isFavorite) {
-        return await favoritesManager.removeFromFavorites(product);
+        return assertSucceeded(await favoritesManager.removeFromFavorites(product));
       } else {
-        return await favoritesManager.addToFavorites(product);
+        return assertSucceeded(await favoritesManager.addToFavorites(product));
       }
     },
     onSuccess: (_, product) => {

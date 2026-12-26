@@ -42,9 +42,32 @@ if (typeof window === "undefined") {
   }
 }
 
+/**
+ * The access token lives five minutes. Cart calls without one are answered as a
+ * guest (200, empty cart), so waiting for a 401 is not enough: once this page has
+ * been signed in, get a new token before sending.
+ */
+let wasSignedIn = false;
+let pendingRefresh: Promise<string | null> | null = null;
+
+function refreshAccessToken(): Promise<string | null> {
+  pendingRefresh ??= fetch("/refresh-token", { method: "POST" })
+    .then(async (response) => {
+      if (response.status === 401) wasSignedIn = false;
+      return response.ok ? ((await response.json()).accessToken as string) : null;
+    })
+    .catch(() => null)
+    .finally(() => {
+      pendingRefresh = null;
+    });
+  return pendingRefresh;
+}
+
 client.interceptors.request.use(async (request) => {
   if (typeof window !== "undefined") {
-    const accessToken = await accessTokenCookie.parse(document.cookie);
+    let accessToken = await accessTokenCookie.parse(document.cookie);
+    if (accessToken) wasSignedIn = true;
+    else if (wasSignedIn) accessToken = await refreshAccessToken();
     if (accessToken) {
       request.headers.set("Authorization", `Bearer ${accessToken}`);
     }
@@ -52,27 +75,4 @@ client.interceptors.request.use(async (request) => {
   // Include cookies (guest_session, etc.) in all requests.
   // Request.credentials is read-only, so we must create a new Request.
   return new Request(request, { credentials: "include" });
-});
-
-let refreshingToken = false;
-
-client.interceptors.response.use(async (response, request, opts) => {
-  if (typeof window !== "undefined") {
-    if (
-      response.status === 401 &&
-      !request.url.includes("refresh-token") &&
-      !refreshingToken
-    ) {
-      refreshingToken = true;
-      const refreshResponse = await fetch("/refresh-token", {
-        method: "POST",
-      });
-      if (refreshResponse.status === 200) {
-        const { accessToken } = await refreshResponse.json();
-        document.cookie = await accessTokenCookie.serialize(accessToken);
-      }
-      return response;
-    }
-  }
-  return response;
 });

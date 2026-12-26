@@ -78,6 +78,10 @@ export const commitAuth = async ({
   return response;
 };
 
+/** The API said no, as opposed to being down or unreachable. */
+const isRejected = (response: Response | undefined) =>
+  response !== undefined && [400, 401, 403, 404].includes(response.status);
+
 const refreshAccessToken = async ({
   request,
   response,
@@ -94,6 +98,8 @@ const refreshAccessToken = async ({
     body: { refreshToken },
   });
   if (refreshTokenResponse.error) {
+    // Keep the cookies during an outage, so customers are not signed out by it
+    if (!isRejected(refreshTokenResponse.response)) return;
     return await flushAuth({ response, context });
   }
   const userResponse = await getApiAuthMe({
@@ -102,6 +108,7 @@ const refreshAccessToken = async ({
     },
   });
   if (userResponse.error) {
+    if (!isRejected(userResponse.response)) return;
     return await flushAuth({ response, context });
   }
   return await commitAuth({
@@ -117,6 +124,9 @@ export const globalAuthMiddleware: MiddlewareFunction = async ({
   request,
   context,
 }) => {
+  // Refreshes the session itself; redirecting it would lose the POST
+  if (new URL(request.url).pathname === "/refresh-token") return;
+
   const response = redirect(request.url);
   const auth = context.get(authContext);
   const accessToken = await accessTokenCookie.parse(
@@ -130,6 +140,7 @@ export const globalAuthMiddleware: MiddlewareFunction = async ({
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (userResponse.error) {
+      if (!isRejected(userResponse.response)) return;
       return await refreshAccessToken({
         request,
         response,
@@ -163,8 +174,10 @@ export const requireAuthMiddleware: MiddlewareFunction = async ({
   if (auth.isAuthenticated) {
     return;
   }
-  const returnTo = new URL(request.url).pathname;
-  const response = redirect("/login?returnTo=" + returnTo);
+  const { pathname, search } = new URL(request.url);
+  const response = redirect(
+    "/login?returnTo=" + encodeURIComponent(pathname + search)
+  );
   throw await flushAuth({ response, context });
 };
 

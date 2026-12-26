@@ -99,8 +99,9 @@ export function extractProductIdFromSlugSegment(
   if (!decoded) return undefined;
 
   return (
-    decoded.match(NUMERIC_ID_AT_END)?.[1] ||
+    // Before the numeric form: a UUID can end in digits only
     decoded.match(UUID_V4_OR_V5_AT_END)?.[1] ||
+    decoded.match(NUMERIC_ID_AT_END)?.[1] ||
     decoded.match(ALNUM_WITH_DIGIT_AT_END)?.[1] ||
     undefined
   );

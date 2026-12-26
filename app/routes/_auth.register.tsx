@@ -59,6 +59,9 @@ export async function action({ request }: Route.ActionArgs) {
       });
       if (otpResponse.error) {
         return {
+          from: "otp",
+          success: false,
+          email: formData.get("email") as string,
           // @ts-ignore
           error: otpResponse.error.error.message,
         };
@@ -78,15 +81,19 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Register({ actionData }: Route.ComponentProps) {
   const { t } = useTranslation('auth');
+  const isVerified = actionData?.from === "otp" && actionData.success;
+  const needsCode =
+    (actionData?.from === "register" && actionData.success) ||
+    (actionData?.from === "otp" && !actionData.success);
   return (
     <>
       <title>{t('register.pageTitle')}</title>
-      {!actionData ? (
-        <RegisterForm />
-      ) : actionData.from === "register" && actionData.success ? (
+      {isVerified ? (
+        <Navigate to={href("/login") + "?otpVerified=true"} />
+      ) : needsCode ? (
         <OtpForm />
       ) : (
-        <Navigate to={href("/login") + "?otpVerified=true"} />
+        <RegisterForm />
       )}
     </>
   );
